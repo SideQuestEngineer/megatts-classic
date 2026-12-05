@@ -10,7 +10,7 @@ Your text and audio never leave your device — there is no backend at all.
 
 **Live demo:** [megatts.com/reader.html](https://megatts.com/reader.html)
 
-![MegaTTS Classic](docs/screenshot.png)
+![MegaTTS Classic](screenshot.png)
 
 ## Features
 
