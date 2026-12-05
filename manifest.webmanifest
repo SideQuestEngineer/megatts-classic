@@ -1,0 +1,10 @@
+{
+  "background_color": "#faf7f2",
+  "description": "Listen to documents with text-to-speech running entirely in your browser.",
+  "display": "standalone",
+  "icons": [],
+  "name": "MegaTTS Classic",
+  "short_name": "MegaTTS Classic",
+  "start_url": "./",
+  "theme_color": "#5b21b6"
+}

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MegaTTS Classic — documents read aloud, on your device</title>
+<meta name="description" content="Open a PDF, Word document, Markdown or text file — or paste text — and listen. On-device text-to-speech runs entirely in your browser — your text never leaves your device.">
+<meta name="author" content="sidequestengineer.com">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#5b21b6">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo" aria-hidden="true">◉</span><div><strong>MegaTTS Classic</strong><small>On-device reader · runs on your device</small></div></div>
+  <div class="top-actions">
+    <span class="badge" id="isolatedBadge" title="Cross-origin isolation enables faster multi-threaded WASM">Local processing</span>
+    <button class="ghost" id="historyBtn">History</button>
+    <button class="ghost" id="modelsBtn">Models</button>
+    <button class="ghost" id="helpBtn">How to use</button>
+    <button class="ghost" id="themeBtn" aria-label="Toggle theme">◐ Theme</button>
+  </div>
+</header>
+
+<div class="privacy-strip">🔒 Your text and voice never leave this device. The model downloads once and is cached by your browser; after that, readings work offline. No account, no per-character fees. Model weights: Supertonic by Supertone Inc., OpenRAIL-M.</div>
+
+<main class="layout">
+  <section class="col compose" aria-label="Compose">
+    <div class="card">
+      <div class="card-head"><h2>Your document</h2><div class="row">
+        <button class="small" id="openFileBtn">Open PDF / DOCX / MD / TXT</button>
+        <input type="file" id="fileInput" accept=".pdf,.docx,.md,.markdown,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown" hidden>
+        <button class="small" id="pasteBtn">Paste</button>
+        <button class="small danger" id="clearBtn">Clear</button>
+        <button class="small" id="collapseBtn">Show less</button>
+      </div></div>
+      <input id="docTitle" class="title-input" placeholder="Document title (auto-detected)" maxlength="140" aria-label="Document title">
+      <textarea id="text" maxlength="30000" rows="12" aria-label="Document text">From Donating Bytes to Reclaiming Intelligence
+
+1. The Core Premise: What is Distributed Computing?
+
+For decades, the default assumption was that serious computation happens somewhere else — in a data center, behind an API, on someone else's hardware. Distributed computing challenged that assumption by asking a simpler question: what if the computers people already own did the work together?
+
+[NOTE] Learner's Key Takeaway: Data centers aren't mandatory. The compute we already own, coordinated well, is a real alternative.
+
+The formula is plain: \text{Underutilized Local Talent} + \text{Accessible Local AI Frameworks} \longrightarrow \text{Sustainable Community Capability}. This reading was synthesized entirely in your browser, at 1.10 times speed, in eight steps.</textarea>
+      <div class="row between"><span class="muted" id="charCount"></span><span class="muted" id="estTime"></span></div>
+      <div class="status" id="fileStatus" role="status"></div>
+      <label class="check"><input type="checkbox" id="cleanToggle" checked> Clean text before reading <span class="muted">(removes Markdown, LaTeX, HTML, links and URLs, citations like [1], bracketed tags like [NOTE], and symbol clutter — nothing reaches the voice that it would spell out)</span></label>
+      <button class="small" id="cleanPreviewBtn">Preview cleaned text</button>
+      <pre id="cleanPreview" class="clean-preview" hidden></pre>
+    </div>
+
+    <div class="card">
+      <h2>Voice</h2>
+      <div class="grid2">
+        <label>Language <select id="lang"></select></label>
+        <label>Voice style <span class="row"><select id="voice" class="grow"></select><button class="small" id="previewBtn">▶ Preview</button></span></label>
+        <label>Model engine <select id="engine">
+          <option value="auto">Default (Language Optimized — auto)</option>
+          <option value="st3-webgpu">Studio — WebGPU fp16 (best quality)</option>
+          <option value="st3-wasm">Fast — WASM mixed precision</option>
+          <option value="st2-webgpu">Studio v2 — WebGPU fp32</option>
+          <option value="st2">Compatible v2 — WASM fp32</option>
+        </select></label>
+        <label class="switch-row">Mix voices <span class="muted">(experimental)</span> <input type="checkbox" id="mixToggle" role="switch"></label>
+      </div>
+      <div id="mixPanel" class="grid2" hidden>
+        <label>Second voice <select id="mixVoice"></select></label>
+        <label>Blend — <span id="mixVal">50%</span> toward second voice <input type="range" id="mix" min="0" max="100" value="50"></label>
+      </div>
+      <div class="status" id="previewStatus" role="status"></div>
+    </div>
+
+    <div class="card">
+      <h2>Playback &amp; sound</h2>
+      <div class="grid2">
+        <label>Speed — <span id="speedVal">1.10× · Natural</span> <input type="range" id="speed" min="0.8" max="1.3" step="0.05" value="1.1"></label>
+        <label>Quality — <span id="stepsVal">8 steps · Balanced</span> <input type="range" id="steps" min="2" max="16" step="1" value="8"><span class="muted">More steps = cleaner voice, slower per chunk. 8 is the reference app's setting.</span></label>
+        <label>Sibilance reduction / De-Esser <select id="deesser">
+          <option value="dynamic">Dynamic De-Esser (Recommended)</option>
+          <option value="light">Light — gentle high-frequency softening</option>
+          <option value="off">Off</option>
+        </select></label>
+        <label>Export format <select id="format"><option value="wav">WAV (44.1 kHz)</option><option value="mp3">MP3 (128 kbps)</option></select></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Engine status</h2>
+      <div class="row between"><span id="modelStatus">No model loaded — Synthesize loads it first (from your browser cache when it's already there) before generating anything.</span><span class="muted" id="modelStats"></span></div>
+      <div class="bar"><i id="loadBar"></i></div>
+      <div class="status" id="loadStatus" role="status"></div>
+      <div class="row"><button class="small" id="loadBtn">Load model now</button><button class="small" id="unloadBtn">Unload</button><button class="small" id="storageBtn">Storage</button><span class="muted" id="storageText"></span></div>
+      <p class="muted">Performance is honest: speed depends on your device. WebGPU (desktop Chrome/Edge, newer Android) is fastest; WASM works everywhere modern but is slower, and some phones can't hold a ~200 MB model in a browser tab at all. Nothing here promises a speed.</p>
+    </div>
+  </section>
+
+  <section class="col player-col" aria-label="Player">
+    <div class="card player" id="playerCard">
+      <div class="now-head">
+        <div><small>Now playing</small><h2 id="npTitle">Nothing yet</h2><div class="muted" id="npChapter">Press Synthesize to start listening</div><div class="muted" id="npAuthor"></div></div>
+        <button class="speed-badge" id="speedBadge" title="Applies to chunks not yet synthesized">1.10×</button>
+      </div>
+      <div class="bar big"><i id="playBar"></i></div>
+      <input type="range" id="seekBar" class="seek" min="0" max="1000" value="0" step="1" aria-label="Scrub through the reading">
+      <div class="row between"><span class="muted" id="progressText">0 / 0 chunks</span><span class="muted" id="timeText"></span></div>
+      <div class="controls">
+        <button id="stopBtn" class="ctl" aria-label="Stop">■<small>Stop</small></button>
+        <button id="prevChBtn" class="ctl" aria-label="Previous chapter">⏪<small>Chapter</small></button>
+        <button id="prevBtn" class="ctl" aria-label="Previous chunk">⏮<small>Prev</small></button>
+        <button id="playBtn" class="ctl main" aria-label="Play or pause">▶</button>
+        <button id="nextBtn" class="ctl" aria-label="Next chunk">⏭<small>Next</small></button>
+        <button id="nextChBtn" class="ctl" aria-label="Next chapter">⏩<small>Chapter</small></button>
+        <label class="ctl timer">⏱<small>Sleep</small><select id="timer"><option value="0">Off</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="-1">End of chapter</option></select></label>
+      </div>
+      <div class="row">
+        <button class="small" id="chaptersBtn">Chapters</button>
+        <button class="small primary" id="saveBtn">Save audio</button>
+        <span class="status" id="saveStatus" role="status"></span>
+      </div>
+      <div id="chapterList" class="chapters" hidden></div>
+      <div id="chunkList" class="chunks" aria-live="off"></div>
+    </div>
+  </section>
+</main>
+
+<div id="mobileBar" class="mobile-bar" aria-label="Now playing controls">
+  <div class="mb-row">
+    <button id="mPrevChBtn" class="mb-btn" aria-label="Previous chapter">⏪</button>
+    <button id="mPlayBtn" class="mb-btn main" aria-label="Play or pause">▶</button>
+    <button id="mNextChBtn" class="mb-btn" aria-label="Next chapter">⏩</button>
+    <div class="mb-meta"><strong id="mTitle">Nothing yet</strong><small id="mChapter"></small></div>
+    <span class="mb-time" id="mTime"></span>
+  </div>
+  <input type="range" id="mSeek" class="seek" min="0" max="1000" value="0" step="1" aria-label="Scrub through the reading">
+</div>
+
+<button id="synthBtn" class="fab">🎙 Synthesize</button>
+
+<dialog id="welcomeDlg" class="welcome">
+  <h2>Welcome to the MegaTTS Reader</h2>
+  <p><strong>What it's for:</strong> turning documents into listening. Essays, articles, reports, drafts — open one and hear it read aloud in a natural voice, entirely on your device. Your text never leaves your phone or computer, and there's no account and no per-character fee.</p>
+  <ol>
+    <li><strong>Add text</strong> — tap <em>Open PDF / DOCX / MD / TXT</em> to pick a file, paste text, or use the sample that's already loaded.</li>
+    <li><strong>Pick a voice</strong> — and a speed if you like. Leave <em>Clean text</em> on: it strips brackets, links, citations and markup so the voice never spells them out.</li>
+    <li><strong>Press Synthesize.</strong> The voice model loads first — from your browser's cache if you've been here before, or a one-time download (~200 MB, best on Wi-Fi). Then listening starts on the first chunk while the rest prepares behind it.</li>
+    <li><strong>Listen your way</strong> — play / pause, scrub the progress bar, and jump by chunk or by chapter. On your phone, the bar at the bottom and your lock-screen / headphone controls do the same job.</li>
+    <li><strong>Save the audio</strong> when it finishes — it exports instantly from what's already been generated, as WAV or MP3 by sidequestengineer.com.</li>
+  </ol>
+  <p class="muted">Good for: catching up on long reads, proof-listening to your own writing, and eyes-free listening on the go. Speeds vary by device — desktop Chrome/Edge is fastest, and some phones can't hold the model in a browser tab.</p>
+  <button class="primary" id="welcomeCloseBtn">Got it — start listening</button>
+</dialog>
+
+<dialog id="historyDlg"><h2>History — on this device only</h2><div id="historyList"></div><button class="small" onclick="this.closest('dialog').close()">Close</button></dialog>
+
+<footer class="foot">MegaTTS Classic by sidequestengineer.com · Speech models by Supertone Inc. (weights OpenRAIL-M) · Runs locally via Transformers.js / ONNX Runtime Web · Sibling to the Kokoro Studio at megatts.com — this reader does not replace it.</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js" defer></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
